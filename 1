@@ -1,1 +1,222 @@
 
+ES和JS的关系 WebAPI
+
+零碎的改动:
+let const
+
+模板字符串
+
+
+
+数组:
+ for...of  ==> 迭代器
+
+数组的flat()
+
+new Array(10).fill(1).map(...)
+
+
+
+对象:
+扩展运算符 spread
+
+解构  destructing
+
+属性描述符  property descriptor ==>了解它主要是为了 vue原理中要用到 Object.defineProperty
+
+方法的速写
+const obj = {
+  sum: function(a, b) {
+    return a+b;
+  },
+  random: function(min, max) {
+   //...
+  }
+}
+
+
+//速写
+const obj = {
+  sum(a, b) {
+    return a+b;
+  },
+  random(min, max) {
+  //...
+  }
+}
+
+
+
+
+Set Map
+Map 和 对象 都是键值对 区别是什么?
+
+
+
+函数:
+箭头函数：
+
+
+        1.不能使用new调
+        2.没有原型 prototype为undefined
+        3.没有arguments
+        4.没有this  （this是用的外部的this）
+   2. 剩余参数: ...args  注意args本身就是一个数组 可以用数组的一切方法
+   3. 参数默认值
+   4. 类语法
+
+
+手写一个debounce：
+
+
+
+Promise: 处理异步
+首先什么是异步==>有些任务 一时半会儿解决不了 需要等一会儿 例如网络通信
+
+为什么需要Promise ==> 回调里面套回调（回调地狱）
+Promise:
+Promise规范
+
+Promise API
+
+
+
+catch方法本质上是then方法的变种
+.then(null, onRejected) === .catch(onRejected)
+
+Promise的链式调用
+then方法 一定返回一个Promise对象（新任务）
+
+新任务的状态 取决于
+a. 如果没有相关的后续处理 那么新任务状态和旧任务状态一致 数据也是旧任务的数据
+    ==> 意思就是
+    比如
+    原来的任务（旧任务）中检定通过的是resolve() 即状态从pending变成了fulfilled
+    而在.then()中处理后续时 只针对失败的情况(onRejected)做了处理 而没有针对成功的情况(onFulfilled)做处理
+    那么新任务的状态 = 旧任务的状态 = fulfilled
+
+    原来的任务 检定通过的是reject() 状态从pending 变成了 rejected
+    在.then()中处理后续时 只针对于成功的情况(onFulfilled)做了处理 而没有针对失败的情况(onRejected)做处理
+    那么 新任务的状态 = 旧任务的状态 = rejected
+b. 如果原先的任务还没有执行 还处于pending状态 （还没有进入.then()）那么新任务也是pending
+      
+
+c. 存在相关的后续处理并且页执行了  那么新任务的状态依赖新任务自己的后续处理 且有三种情况
+      c-1: 如果新任务自己的后续处理中 代码执行存在报错 那么新任务的状态就是rejected 数据是异常对象
+      c-2: 如果新任务自己的后续处理中 代码执行没有报错 那么新任务的状态就是fulfilled 数据是后续处理的返回值
+      c-3: 如果后续处理返回的是一个任务对象 (return new Promise()) 那么新任务的状态 和数据 与这个任务对象（new Promise）一致
+
+注意点：
+1. 如果第一个任务 既没有调用resolve 也没有调用reject 而是直接抛出一个错误 或者直接代码执行失败了 那么等效于状态变成了rejected
+2. 关于定义 什么叫 有抛出错误 其关键字对应的是 throw 而不是Error ==> return new Error() 这个叫返回一个Error对象 不叫抛出错误
+
+
+
+
+
+
+Promise的静态方法
+
+        1. 
+            Promise.resolve(1)
+            等价于
+            new Promise(resolve => {
+                resolve(1)
+            })
+        
+        2. Promise.reject() 类似于（1）
+        3. Promise.all() ==> 任务数组中 所有的任务都成功 才算成功 输出也是按照顺序输出的
+        4. Promise.any() ==> 任务数组中 但凡有一个成功 那么就成功了 用Promise.any可以拿到最先成功的对象和它的数据
+        5. Promise.allSettled() ==> 任务数组中 只要状态从unsettled 变成了 settled (无论成功还是失败) 都能拿到 可以后续通过过滤的方式 拿到成功的数据
+        6. Promise.race() ==> 用于拿到最先从unsettled 变成 settled的任务数据（无论成功还是失败）
+
+
+
+
+Promise没有消除回调 而是通过链式调用的方式 避免了回调地狱（回调套回调）
+Promise也统一了 处理异步任务的方式 ==> 因此官网给出了新的语法 async await
+
+async 用于修饰函数
+加了async修饰的函数 一定返回Promise对象
+
+
+
+如果一个函数 既采用了async修饰符 又return了一个Promise对象
+此时 做了一个特殊处理 相当于没加async
+
+
+使用async修饰的函数 如在函数执行中存在报错 那么函数的返回值 即Promise对象的状态就是rejected
+
+
+
+await关键字 用于等待一个Promise完成 所谓完成 就是从pending变成fulfilled
+如果await后面的Promise对象 状态变成了 rejected 那么就会抛出一个异常 这种情况 可以用try...catch 去处理异常
+
+
+按理说 await后面需要跟一个Promise对象 如果await后面不是一个Promise对象 会自动将其转换为Promise对象
+比如 await 1
+
+          ----------------- 相当于是 await Promise.resolve(1) --------------->      
+
+
+
+
+await相当于是替代了.then回调的语法糖
+
+
+
+注意点
+1）
+当通过new Promise(executor) 新建一个Promise对象时
+executor 不会进入事件队列排队 而是直接执行
+
+                                                                        
+
+
+2）
+Promise的then 函数回调 是要进入微任务队列的
+
+
+
+3)
+
+
+
+4)
+
+
+
+用async 修饰一个函数以后 一定会返回一个Promise
+那么怎么判断这个函数Promise的状态呢
+==>
+函数运行结束了 那么状态就fulfilled
+如在函数执行中存在报错Promise对象的状态就是rejected
+
+5)
+**如果then中 没有传递函数 而是传递的其他 比如数字 比如对象等 可以直接把then删除
+
+
+
+
+
+
+
+
+6)
+**细节: 变量的定义和赋值 是分两步实现的
+var b = new Promise()  // step1. var b (b = undefinded) step2. 计算出等号右边的结果 3. 把右边的结果赋值给左边
+
+
+
+
+
+7)
+
+
+
+
+
+
+
+
+手写Promise
